@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh-CN" data-version="v33">
+<html lang="zh-CN" data-version="v34">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
@@ -430,22 +430,22 @@ input{font-family:inherit}
   border-radius:999px;padding:4px 15px;font-size:13.5px;color:#fff;white-space:nowrap}
 .roomcount .ondot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#4ade80;
   margin-right:5px;box-shadow:0 0 0 2px rgba(255,255,255,.55);vertical-align:1px}
-/* random matchmaking */
+/* random matchmaking: fixed 4 players, babies assigned at random */
 .matchpanel{position:relative;z-index:2}
-.wantrow{display:flex;gap:8px;margin-top:2px}
-.wantbtn{flex:1;padding:11px 4px;border-radius:999px;background:#f4fbff;border:2.5px solid #bfe6f7;
-  color:var(--deep);font-weight:800;font-size:16px;transition:all .15s;min-height:48px}
-.wantbtn small{display:block;font-size:11px;font-weight:700;color:#6b8598;margin-top:1px}
-.wantbtn.on{background:linear-gradient(180deg,#ff8fab,var(--pink));border-color:#ff8fab;color:#fff;
-  box-shadow:0 4px 0 #d94f70}
-.wantbtn.on small{color:#ffe3e8}
-.wantbtn:active{transform:translateY(2px)}
+.matchinfo{margin-top:14px;background:#f4fbff;border:2.5px solid #d9f0fb;border-radius:18px;
+  padding:12px 10px 11px;text-align:center}
+.matchbabies{display:flex;justify-content:center;gap:2px;margin-bottom:7px}
+.matchbabies .mb{width:44px;height:44px;flex:none;border-radius:50%;display:flex;
+  align-items:flex-end;justify-content:center;
+  background:radial-gradient(circle at 35% 30%,#fff,var(--tint,#e8f7ff) 78%);
+  box-shadow:inset 0 -3px 0 rgba(0,0,0,.05)}
+.matchbabies .mb img{height:47px;width:auto;max-width:none;pointer-events:none}
+.matchinfo p{margin:0;font-weight:800;color:var(--deep);font-size:15.5px;line-height:1.55}
+.matchinfo p span{font-size:12.5px;color:#6b8598;font-weight:700}
 .matchstatus{display:none;text-align:center;margin-top:14px}
 .matchstatus.show{display:block}
 .matchstatus .mline{color:var(--deep);font-weight:800;font-size:16.5px;line-height:1.5}
 .matchstatus .msub{color:#6b8598;font-weight:700;font-size:13px;margin-top:2px}
-.card .charcount{margin:1px 0 0;font-size:11.5px;font-weight:800;color:#9db8c6}
-.card .charcount.hot{color:#e83e63}
 .matchdots{display:flex;justify-content:center;gap:7px;margin:10px 0 4px}
 .matchdots i{width:11px;height:11px;border-radius:50%;background:#ffb3c6;animation:matchPulse 1s ease-in-out infinite}
 .matchdots i:nth-child(2){animation-delay:.18s;background:#ffd94d}
@@ -766,13 +766,10 @@ body.chatopen *,body.chatopen *::before,body.chatopen *::after{animation-play-st
       <div class="oncard">
         <label class="onlabel" for="matchNickInput">你的昵称</label>
         <input class="oninput" id="matchNickInput" maxlength="8" placeholder="比如：妈咪" autocomplete="off">
-        <label class="onlabel">选你的宝宝</label>
-        <div class="grid" id="matchGrid"></div>
-        <label class="onlabel">选几人排</label>
-        <div class="wantrow" id="wantRow">
-          <button class="wantbtn on" data-want="2" type="button">2人排<small>凑齐 2 人进大厅</small></button>
-          <button class="wantbtn" data-want="3" type="button">3人排<small>凑齐 3 人进大厅</small></button>
-          <button class="wantbtn" data-want="4" type="button">4人排<small>凑齐 4 人进大厅</small></button>
+        <div class="matchinfo">
+          <div class="matchbabies" id="matchBabies" aria-hidden="true"></div>
+          <p>四人匹配 · 凑齐 4 人自动进大厅<br>
+          <span>不用选宝宝，凑齐后随机分给你一个不重复的宝宝</span></p>
         </div>
         <button class="onbtn wide" id="matchBtn">开始匹配</button>
         <div class="matchstatus" id="matchStatus">
@@ -784,13 +781,13 @@ body.chatopen *,body.chatopen *::before,body.chatopen *::after{animation-play-st
       </div>
       <p class="onmsg" id="matchMsg"></p>
       <div class="rules">
-        <b>匹配玩法：</b>填昵称、选宝宝、选 2人排 / 3人排 / 4人排，点「开始匹配」就会排队等选了同样排位的 ONEDOOR，
-        凑齐自动进同一个房间大厅。宝宝和别人重复的话，会自动换一个没被选的宝宝。
-        大厅里可以聊天商量要不要补机器人：房主可以加BBNEXDO（电脑）补位，2人排也能补到 4 家，商量好房主点开始游戏。
+        <b>匹配玩法：</b>填昵称，点「开始匹配」就会排队等其他 ONEDOOR，凑齐 4 人自动进同一个房间大厅。
+        不用选宝宝，凑齐后系统随机分配，每个人分到的宝宝都不重复。
+        大厅里可以聊天，商量好房主点开始游戏。
         10分钟没人操作，房间自动结束。
       </div>
     </div>
-    <p class="verline">BBNEXDO飞行棋 · v33（在线人数+随机匹配版）</p>
+    <p class="verline">BBNEXDO飞行棋 · v34（四人匹配·宝宝随机分版）</p>
   </section>
 
   <!-- ===== LOBBY SCREEN ===== -->
@@ -880,7 +877,7 @@ body.chatopen *,body.chatopen *::before,body.chatopen *::after{animation-play-st
 <button id="updateBanner" class="hidden" type="button">有新版啦，点这里刷新到最新版</button>
 <div class="chatbackdrop" id="chatBackdrop"></div>
 <section class="chatpanel" id="chatPanel" aria-label="房间聊天" aria-hidden="true">
-  <div class="chathead"><b>房间聊天</b><span id="chatRoomCode"></span><span class="vertag">v33</span>
+  <div class="chathead"><b>房间聊天</b><span id="chatRoomCode"></span><span class="vertag">v34</span>
     <button class="chatclose" id="chatCloseBtn" type="button">收起</button></div>
   <div class="quickrow" id="quickRow">
     <button class="quickchip" data-quick="快点快点">快点快点</button>
@@ -2271,7 +2268,7 @@ function roomUrl(code,ns){
     ?online.roomNs:shardNs(code));
   return 'https://mantledb.sh/v2/'+useNs+'/room-'+code;
 }
-var APP_VERSION='v33';
+var APP_VERSION='v34';
 function inviteLink(code){
   var host=window.location.hostname||'';
   if(host==='oo2311.github.io')
@@ -2615,7 +2612,6 @@ function setMode(mode){
     var mn=document.getElementById('matchNickInput');
     if(mn&&!mn.value) mn.value=storeGet('bbnexdoNickname')||'';
     refreshRoomCount(); refreshOnlineCount();
-    if(typeof matchPeekOnce==='function') matchPeekOnce();
   }
 }
 document.getElementById('modeSingleBtn').addEventListener('click',function(){ SFX.pop(); setMode('single'); });
@@ -4998,92 +4994,56 @@ renderChatMessages(true);
 
 /* ---------- random matchmaking （随机匹配） ----------
    One queue document in its own fresh namespace. A player fills a
-   nickname, picks a baby, picks 2人排 / 3人排 / 4人排 and joins the
-   queue; when enough fresh waiters want the same 排位， the earliest
-   waiter (the host) claims the group, creates the room already
-   lobby （凑齐自动进大厅， chat + host may add BBNEXDO computer seats
-   and starts when everyone agrees), and writes a match record the others pick
-   up on their next poll to enter the same room. Duplicate babies
-   are auto-swapped for an unchosen one, earliest pick wins.
+   nickname and joins the queue; matching is fixed at 4 players.
+   When 4 fresh waiters are queued, the earliest waiter (the host)
+   claims the group, creates the room already lobby （凑齐自动进大厅，
+   chat, host starts when everyone agrees), and writes a match
+   record the others pick up on their next poll to enter the same
+   room. Nobody picks a baby: the host shuffles the six babies and
+   deals one to each player, so all four are different.
    Waiters heartbeat with a top-level seen-<pid> PATCH every ~6s
    (never clobbers the queue) and poll the queue every ~2.5s with
    jitter + exponential backoff, so a handful of matchers cannot
    burn the namespace's free quota. Hiding / closing the page
    zeroes my seen stamp at once; a vanished waiter's spot expires
-   within ~14s and is pruned by whoever writes next. The match
-   page also peeks at the queue every ~8s (before matching) so
-   each baby shows how many people are matching with it. */
-var MATCH_NS='bbnexdo-ludo-match1-81a59018';
+   within ~14s and is pruned by whoever writes next. */
+var MATCH_NS='bbnexdo-ludo-match4-81a59018';
 var MATCH_FRESH_MS=14000;
-var match={active:false,entering:false,forming:false,want:2,pickId:null,
+var MATCH_WANT=4; /* fixed: 四人匹配 only */
+var match={active:false,entering:false,forming:false,
   nick:'',startedAt:0,timer:null,beatTimer:null,elapsedTimer:null,
-  peekTimer:null,peekAt:0,peekFail:0,failStreak:0,queueHere:0,
-  handledId:'',charCounts:{},statusOverride:''};
+  failStreak:0,queueHere:0,handledId:'',statusOverride:''};
 function matchQueueUrl(){ return 'https://mantledb.sh/v2/'+MATCH_NS+'/queue'; }
 function setMatchMsg(msg,isErr){
   var el=document.getElementById('matchMsg');
   el.textContent=msg||''; el.classList.toggle('err',!!isErr);
 }
-var matchGrid=document.getElementById('matchGrid');
-CHARS.forEach(function(c){
-  var b=document.createElement('button');
-  b.className='card'; b.dataset.id=c.id;
-  b.style.setProperty('--c',c.color); b.style.setProperty('--tint',c.tint);
-  b.setAttribute('aria-label',c.name);
-  b.innerHTML='<span class="dot"></span><span class="badge"></span>'
-    +'<div class="headwrap">'+fullImg(c.id)+'</div><h3>'+c.name+'</h3>'
-    +'<p class="charcount">· 0人在匹配</p>';
-  b.addEventListener('click',function(){ pickMatchChar(c.id); });
-  matchGrid.appendChild(b);
-});
-function refreshMatchGrid(){
-  matchGrid.querySelectorAll('.card').forEach(function(card){
-    var id=card.dataset.id,badge=card.querySelector('.badge');
-    card.classList.remove('is-pick');
-    if(id===match.pickId){ card.classList.add('is-pick'); badge.textContent='你'; }
-    var n=match.charCounts[id]||0, cc=card.querySelector('.charcount');
-    if(cc){
-      cc.textContent='· '+n+'人在匹配';
-      cc.classList.toggle('hot',n>0);
-    }
+/* the six babies, shown only as the random pool — not selectable */
+(function(){
+  var row=document.getElementById('matchBabies');
+  if(!row) return;
+  CHARS.forEach(function(c){
+    var d=document.createElement('span');
+    d.className='mb'; d.style.setProperty('--tint',c.tint);
+    d.innerHTML=headImgSmall(c.id);
+    row.appendChild(d);
   });
-}
-function pickMatchChar(id){
-  ac();
-  if(match.active){ SFX.invalid();
-    setMatchMsg('匹配中不能换宝宝啦，取消匹配后重新选吧',true); return; }
-  match.pickId=(match.pickId===id?null:id);
-  SFX.select(); refreshMatchGrid();
-}
-document.querySelectorAll('#wantRow .wantbtn').forEach(function(b){
-  b.addEventListener('click',function(){
-    if(match.active) return;
-    match.want=parseInt(b.dataset.want,10)||2;
-    document.querySelectorAll('#wantRow .wantbtn').forEach(function(x){
-      x.classList.toggle('on',x===b);
-    });
-    SFX.pop();
-  });
-});
+})();
 function renderMatchUI(){
   document.getElementById('matchBtn').disabled=match.active;
   document.getElementById('matchStatus').classList.toggle('show',match.active);
   document.getElementById('matchNickInput').disabled=match.active;
-  document.querySelectorAll('#wantRow .wantbtn').forEach(function(b){
-    b.disabled=match.active;
-  });
   var cancel=document.getElementById('matchCancelBtn');
   cancel.disabled=match.forming||match.entering;
   cancel.textContent=(match.forming||match.entering)?'正在进大厅…':'取消匹配';
-  refreshMatchGrid();
 }
 function updateMatchStatus(){
   if(!match.active) return;
   var line=document.getElementById('matchLine');
   var sub=document.getElementById('matchSub');
   if(match.statusOverride){ line.textContent=match.statusOverride; }
-  else line.textContent='正在匹配 '+match.want+'人排… 已有 '
-    +Math.max(1,match.queueHere)+'/'+match.want+' 人';
+  else line.textContent='正在四人匹配… 已有 '
+    +Math.min(MATCH_WANT,Math.max(1,match.queueHere))+'/'+MATCH_WANT+' 人';
   var secs=Math.max(0,Math.round((Date.now()-match.startedAt)/1000));
   sub.textContent='已等 '+secs+' 秒 · 凑齐自动进大厅'
     +(match.failStreak>0?' · 连接有点慢，正在重连…':'');
@@ -5156,37 +5116,6 @@ async function transactMatch(mutator){
   }
   throw new Error('match-conflict');
 }
-function updateCharCounts(doc){
-  var counts={}, now=Date.now(), me=myPlayerId();
-  freshWaiters(doc,now).forEach(function(w){
-    if(w.pid===me) return; /* show other people, for avoiding duplicates */
-    counts[w.charId]=(counts[w.charId]||0)+1;
-  });
-  match.charCounts=counts;
-  refreshMatchGrid();
-}
-async function matchPeekOnce(){
-  if(match.active||document.hidden||homeMode!=='match') return;
-  if(document.getElementById('selectScreen').style.display==='none') return;
-  if(Date.now()-match.peekAt<4000) return;
-  match.peekAt=Date.now();
-  try{
-    var doc=await getMatchQueue();
-    match.peekFail=0;
-    updateCharCounts(doc);
-  }catch(e){ match.peekFail++; }
-}
-function matchPeekLoop(){
-  if(match.peekTimer) clearTimeout(match.peekTimer);
-  var tick=async function(){
-    await matchPeekOnce();
-    var base=8000;
-    if(match.peekFail>0)
-      base=Math.min(60000,base*Math.pow(2,Math.min(match.peekFail,3)));
-    match.peekTimer=setTimeout(tick,jitter(base));
-  };
-  match.peekTimer=setTimeout(tick,600);
-}
 async function joinMatchQueue(){
   var me=myPlayerId();
   return transactMatch(function(draft){
@@ -5197,8 +5126,7 @@ async function joinMatchQueue(){
     });
     if(already) return false; /* the poll will take me into the room */
     draft.waiters=draft.waiters.filter(function(w){ return w.pid!==me; });
-    draft.waiters.push({pid:me,nick:match.nick,charId:match.pickId,
-      want:match.want,at:now});
+    draft.waiters.push({pid:me,nick:match.nick,want:MATCH_WANT,at:now});
     draft['seen-'+me]=now;
     return true;
   });
@@ -5239,7 +5167,6 @@ async function pollMatchOnce(){
   try{
     var doc=await getMatchQueue();
     match.failStreak=0;
-    updateCharCounts(doc);
     var me=myPlayerId(), now=Date.now();
     var found=null;
     (doc.matches||[]).forEach(function(m){
@@ -5255,12 +5182,12 @@ async function pollMatchOnce(){
       match.queueHere=1; updateMatchStatus();
       return;
     }
-    var group=fresh.filter(function(w){ return w.want===match.want; });
+    var group=fresh.filter(function(w){ return w.want===MATCH_WANT; });
     match.queueHere=group.length;
     if(!match.forming) match.statusOverride='';
     updateMatchStatus();
-    if(group.length>=match.want&&group[0].pid===me&&!match.forming)
-      await formMatch(group.slice(0,match.want));
+    if(group.length>=MATCH_WANT&&group[0].pid===me&&!match.forming)
+      await formMatch(group.slice(0,MATCH_WANT));
   }catch(e){
     match.failStreak++;
     updateMatchStatus();
@@ -5291,7 +5218,7 @@ async function formMatch(group){
       draft.waiters.forEach(function(w){ byPid[w.pid]=w; });
       for(var i=0;i<group.length;i++){
         var w=byPid[group[i].pid];
-        if(!w||w.want!==match.want
+        if(!w||w.want!==MATCH_WANT
            ||now-Math.max(w.at||0,draft['seen-'+w.pid]||0)>=MATCH_FRESH_MS)
           return false;
         if(w.formingBy&&w.formingBy!==me
@@ -5311,16 +5238,15 @@ async function formMatch(group){
       updateMatchStatus();
       return;
     }
-    /* duplicate babies: earliest pick keeps it, later duplicates
-       auto-swap to the first unchosen baby */
-    var used={}, seats=group.map(function(g){
-      var charId=g.charId;
-      if(used[charId]){
-        var free=CHARS.filter(function(c){ return !used[c.id]; })[0];
-        charId=free.id;
-      }
-      used[charId]=1;
-      return {playerId:g.pid,nickname:g.nick,charId:charId,
+    /* babies are dealt at random: shuffle the six, one each,
+       so nobody duplicates */
+    var pool=CHARS.map(function(c){ return c.id; });
+    for(var si=pool.length-1;si>0;si--){
+      var sj=Math.floor(Math.random()*(si+1));
+      var tmp=pool[si]; pool[si]=pool[sj]; pool[sj]=tmp;
+    }
+    var seats=group.map(function(g,gi){
+      return {playerId:g.pid,nickname:g.nick,charId:pool[gi],
         kind:'human',lastSeen:Date.now()};
     });
     var chars={};
@@ -5381,10 +5307,10 @@ async function formMatch(group){
   }
 }
 function noteMatchedChar(myCharId){
-  var text=(myCharId&&match.pickId&&myCharId!==match.pickId)
-    ? '匹配成功！宝宝和别人重复啦，你换成了 '+charById(myCharId).name
+  var text=(myCharId&&charById(myCharId))
+    ? '匹配成功！系统随机分给你 '+charById(myCharId).name
       +'。在大厅聊聊，商量好房主点开始吧'
-    : '匹配成功进大厅啦！聊聊要不要补BBNEXDO，商量好房主点开始吧';
+    : '匹配成功进大厅啦！聊聊，商量好房主点开始吧';
   setTimeout(function(){
     var hint=document.getElementById('lobbyHint');
     if(hint&&document.getElementById('lobbyScreen').style.display==='block')
@@ -5422,7 +5348,6 @@ async function startMatchmaking(){
   if(match.active) return;
   var nick=document.getElementById('matchNickInput').value.trim().slice(0,8);
   if(!nick){ setMatchMsg('先填一下你的昵称吧',true); return; }
-  if(!match.pickId){ setMatchMsg('先选一个宝宝当你自己吧',true); return; }
   storeSet('bbnexdoNickname',nick);
   document.getElementById('nickInput').value=nick;
   match.nick=nick;
@@ -5456,7 +5381,6 @@ function cancelMatchmaking(silent){
     });
     return draft.waiters.length!==before;
   }).catch(function(){});
-  match.peekAt=0; matchPeekOnce();
 }
 function matchDropOnHide(){
   if(!match.active) return;
@@ -5476,7 +5400,6 @@ document.getElementById('matchBtn').addEventListener('click',startMatchmaking);
 document.getElementById('matchCancelBtn').addEventListener('click',function(){
   SFX.pop(); cancelMatchmaking(false);
 });
-refreshMatchGrid();
 
 /* ---------- new-version check (cached old page guard) ---------- */
 (function checkForNewVersion(){
@@ -5560,7 +5483,6 @@ refreshMatchGrid();
   refreshRoomCount();
   onlinePresenceLoop();
   roomCountLoop();
-  matchPeekLoop();
 })();
 
 
