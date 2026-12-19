@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh-CN" data-version="v34">
+<html lang="zh-CN" data-version="v35">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
@@ -475,6 +475,12 @@ input{font-family:inherit}
 .seatrow .smeta span{font-size:12px;color:#6b8598;font-weight:700}
 .seatrow .stag{flex:none;font-size:11px;font-weight:800;color:#fff;background:var(--c,#1ca9e1);border-radius:999px;padding:3px 9px}
 .seatrow .stag.off{background:#b9c9d4}
+.seatrow.ready{border-color:#8fe3bb;background:#f2fff7}
+.seatrow .stag.ready{background:#1fae6b}
+.seatrow .stag.notready{background:#ffe3ec;color:#a63a56}
+#lobbyStartBtn.isready{background:linear-gradient(180deg,#4ade80,#1fae6b);
+  box-shadow:0 6px 0 #14804d,0 14px 22px rgba(20,128,77,.3)}
+#lobbyStartBtn.isready:active:not(:disabled){box-shadow:0 2px 0 #14804d}
 .seatrow .sremove{flex:none;width:32px;height:32px;border-radius:50%;background:#ffe3e8;color:#d63a4e;font-weight:800;font-size:15px}
 #addAiCard{background:linear-gradient(135deg,rgba(255,240,244,.97),rgba(232,247,255,.97));
   border:2.5px solid #ffd3de}
@@ -768,8 +774,8 @@ body.chatopen *,body.chatopen *::before,body.chatopen *::after{animation-play-st
         <input class="oninput" id="matchNickInput" maxlength="8" placeholder="比如：妈咪" autocomplete="off">
         <div class="matchinfo">
           <div class="matchbabies" id="matchBabies" aria-hidden="true"></div>
-          <p>四人匹配 · 凑齐 4 人自动进大厅<br>
-          <span>不用选宝宝，凑齐后随机分给你一个不重复的宝宝</span></p>
+          <p>四人匹配 · 凑齐 4 人进匹配大厅<br>
+          <span>不用选宝宝，随机分给你一个；每人点「准备」，4 人都准备好自动开局</span></p>
         </div>
         <button class="onbtn wide" id="matchBtn">开始匹配</button>
         <div class="matchstatus" id="matchStatus">
@@ -781,25 +787,25 @@ body.chatopen *,body.chatopen *::before,body.chatopen *::after{animation-play-st
       </div>
       <p class="onmsg" id="matchMsg"></p>
       <div class="rules">
-        <b>匹配玩法：</b>填昵称，点「开始匹配」就会排队等其他 ONEDOOR，凑齐 4 人自动进同一个房间大厅。
+        <b>匹配玩法：</b>填昵称，点「开始匹配」就会排队等其他 ONEDOOR，凑齐 4 人自动进同一个匹配大厅。
         不用选宝宝，凑齐后系统随机分配，每个人分到的宝宝都不重复。
-        大厅里可以聊天，商量好房主点开始游戏。
+        匹配没有房主：大厅里每人点「准备」，4 人都准备好就自动开局，也可以先聊天。
         10分钟没人操作，房间自动结束。
       </div>
     </div>
-    <p class="verline">BBNEXDO飞行棋 · v34（四人匹配·宝宝随机分版）</p>
+    <p class="verline">BBNEXDO飞行棋 · v35（四人匹配·准备开局版）</p>
   </section>
 
   <!-- ===== LOBBY SCREEN ===== -->
   <section id="lobbyScreen">
     <div class="hero">
-      <h1>等待<span class="accent">大厅</span></h1>
+      <h1 id="lobbyTitle">等待<span class="accent">大厅</span></h1>
       <p class="sub">BBNEXDO</p>
     </div>
-    <div class="roomcode">房间号<b id="lobbyCode">------</b></div>
+    <div class="roomcode" id="lobbyRoomCodeWrap">房间号<b id="lobbyCode">------</b></div>
     <p class="roomcount" id="lobbyRoomCount" style="margin-top:2px">在线 … 人 · 房间 …/50 · 满50暂停开新房</p>
     <p class="roomcount idlenote" style="margin-top:0">10分钟没人操作，房间自动结束</p>
-    <div class="oncard">
+    <div class="oncard" id="lobbyInviteCard">
       <label class="onlabel">邀请链接（发给朋友，点开就能加入）</label>
       <div class="linkrow">
         <input class="oninput" id="inviteLinkInput" readonly>
@@ -829,7 +835,7 @@ body.chatopen *,body.chatopen *::before,body.chatopen *::after{animation-play-st
   <!-- ===== GAME SCREEN ===== -->
   <section id="gameScreen">
     <div class="onlinebar" id="onlineBar">
-      <span>联机房间 <span class="ocode" id="onlineBarCode"></span></span>
+      <span id="onlineBarLabel">联机房间 <span class="ocode" id="onlineBarCode"></span></span>
       <span class="ostatus" id="onlineStatus">已连接</span>
       <span id="takeoverRow"></span>
       <button class="mini" id="copyLinkBtn2">复制邀请链接</button>
@@ -877,7 +883,7 @@ body.chatopen *,body.chatopen *::before,body.chatopen *::after{animation-play-st
 <button id="updateBanner" class="hidden" type="button">有新版啦，点这里刷新到最新版</button>
 <div class="chatbackdrop" id="chatBackdrop"></div>
 <section class="chatpanel" id="chatPanel" aria-label="房间聊天" aria-hidden="true">
-  <div class="chathead"><b>房间聊天</b><span id="chatRoomCode"></span><span class="vertag">v34</span>
+  <div class="chathead"><b>房间聊天</b><span id="chatRoomCode"></span><span class="vertag">v35</span>
     <button class="chatclose" id="chatCloseBtn" type="button">收起</button></div>
   <div class="quickrow" id="quickRow">
     <button class="quickchip" data-quick="快点快点">快点快点</button>
@@ -1680,7 +1686,8 @@ function enterGameScreen(){
   document.getElementById('lobbyScreen').style.display='none';
   document.getElementById('onlineBar').classList.remove('show');
   refreshChatEntry();
-  document.getElementById('restartBtn').textContent='再来一局';
+  var rb0=document.getElementById('restartBtn');
+  rb0.textContent='再来一局'; rb0.style.display=''; rb0.disabled=false;
   document.getElementById('reselectBtn').textContent='重新选角';
   document.getElementById('winAgainBtn').textContent='再来一局';
   document.getElementById('winAgainBtn').disabled=false;
@@ -2268,7 +2275,7 @@ function roomUrl(code,ns){
     ?online.roomNs:shardNs(code));
   return 'https://mantledb.sh/v2/'+useNs+'/room-'+code;
 }
-var APP_VERSION='v34';
+var APP_VERSION='v35';
 function inviteLink(code){
   var host=window.location.hostname||'';
   if(host==='oo2311.github.io')
@@ -2524,6 +2531,21 @@ function canControlSeat(i){
   return seat.kind==='human'&&!seat.aiControlled&&seat.playerId===myPlayerId();
 }
 function isHost(){ return !!(online.state&&online.state.hostId===myPlayerId()); }
+/* 随机匹配 rooms have no host: nobody is shown as 房主, nobody presses
+   start for the others — each player taps 准备 and the 4th ready starts
+   the game in the same write. hostId stays only as an invisible
+   coordinator (room presence + driving computer-taken-over seats). */
+function isMatchedRoom(st){ return !!(st&&st.matched); }
+function mySeatIn(st){
+  if(!st||!st.seats) return null;
+  for(var i=0;i<st.seats.length;i++)
+    if(st.seats[i].playerId===myPlayerId()) return st.seats[i];
+  return null;
+}
+function iAmSeatedHuman(st){
+  var seat=mySeatIn(st);
+  return !!(seat&&seat.kind==='human'&&!seat.aiControlled);
+}
 function mySeatIndex(){
   var st=online.state; if(!st) return -1;
   for(var i=0;i<st.seats.length;i++)
@@ -2989,6 +3011,12 @@ async function previewRoom(code,silent){
     }
     var mine=st.seats.some(function(x){ return x.playerId===myPlayerId(); });
     if(mine) return st;
+    if(isMatchedRoom(st)){
+      if(!silent) setOnlineMsg(st.phase==='lobby'
+        ?'这是随机匹配的房间，不能中途加入哦，去随机匹配排队吧'
+        :'这局随机匹配已经开局啦，去随机匹配排下一局吧',true);
+      return st;
+    }
     if(st.phase==='lobby'){
       document.getElementById('createRoomBtn').textContent='自己另外创建房间';
       document.getElementById('onlineHint').textContent='找到朋友的房间啦，填昵称、选宝宝，点下面「加入房间」';
@@ -3028,6 +3056,7 @@ async function joinRoom(code){
       clearRoomSelection();
       setOnlineMsg('房间太久没人动，已经自动结束啦',true); return;
     }
+    if(isMatchedRoom(st)) return; /* matched rooms take no walk-ins */
     if(st.phase!=='lobby'||st.seats.length>=4) return; /* message already shown */
     var nick=readNickname();
     if(!nick){ setOnlineMsg('先填一下你的昵称吧',true); return; }
@@ -3038,7 +3067,7 @@ async function joinRoom(code){
     setOnlineMsg('正在加入房间…');
     var pick=online.pickId;
     var res=await transactRoom(code,function(draft){
-      if(draft.phase!=='lobby'||draft.seats.length>=4) return false;
+      if(draft.matched||draft.phase!=='lobby'||draft.seats.length>=4) return false;
       if(draft.seats.some(function(x){ return x.charId===pick; })) return false;
       if(draft.seats.some(function(x){ return x.playerId===myPlayerId(); })) return false;
       var now=Date.now();
@@ -3076,6 +3105,7 @@ async function reclaimSeat(code){
       seat.lastSeen=Date.now();
       if(seat.aiControlled&&draft.phase!=='finished'){
         seat.aiControlled=false;
+        if(draft.matched&&draft.phase==='lobby') seat.ready=false;
         if(draft.phase==='playing')
           pushEvent(draft,{type:'log',seat:draft.seats.indexOf(seat),
             log:seat.nickname+' 回来啦，继续自己玩'});
@@ -3106,6 +3136,7 @@ function enterRoom(code,state){
   online.lastVersion=0; online.lastEventSeq=0; online.queue=[]; online.queuedSeqs={};
   online.handledEvents={}; online.boardGameId=null; online.winShownFor='';
   online.failStreak=0; online.hbFailStreak=0; online.presenceOn=false;
+  online.lastPhase=''; matchReadyPending=false; lobbyRenderSig='';
   online.writeChain=null; online.writeInFlight=0; online.pendingWrites=0;
   online.deferredState=null;
   chatReset(code); refreshChatEntry();
@@ -3271,21 +3302,30 @@ async function closeIdleRoomHere(){
   }finally{ online.idleClosing=false; }
 }
 function roomClosed(st){
+  var wasMatched=isMatchedRoom(st)||isMatchedRoom(online.state);
   stopOnlineLoops();
   if(online.roomCode) deletePresence(online.roomCode).then(refreshRoomCount);
   online.active=false; online.state=null; online.boardGameId=null; online.roomNs='';
   online.roomCode='';
   storeDel('bbnexdoRoomSession');
   clearRoomSelection();
-  backToSelect(); setMode(true);
-  setOnlineMsg(st&&st.closedReason==='idle'
-    ?'房间太久没人动，已经自动结束啦'
-    :'房间已经关闭啦，可以重新创建一个',true);
+  backToSelect(); setMode(wasMatched?'match':true);
+  var closedMsg=(st&&st.closedReason==='matchLeft')
+    ?'有人退出匹配啦，这局散了，重新匹配吧'
+    :(st&&st.closedReason==='idle'
+      ?(wasMatched?'匹配太久没人动，已经自动结束啦，重新匹配吧'
+                  :'房间太久没人动，已经自动结束啦')
+      :(wasMatched?'这局匹配已经结束啦，重新匹配吧'
+                  :'房间已经关闭啦，可以重新创建一个'));
+  if(wasMatched) setMatchMsg(closedMsg,true);
+  else setOnlineMsg(closedMsg,true);
 }
 function leaveOnlineRoom(){
   if(!online.active){ backToSelect(); return; }
   var code=online.roomCode, ns=online.roomNs, pid=myPlayerId();
   var wasHost=!!(online.state&&online.state.hostId===pid);
+  var wasMatched=isMatchedRoom(online.state);
+  var wasMatchedLobby=wasMatched&&online.state.phase==='lobby';
   /* host leaving: drop the room from the count RIGHT NOW, before the
      seat-handover write below — opening a room and immediately
      exiting must not leave it counted. If friends remain, the new
@@ -3307,8 +3347,10 @@ function leaveOnlineRoom(){
   try{
     window.history.replaceState(null,'',window.location.pathname);
   }catch(e){}
-  backToSelect(); setMode(true);
-  setOnlineMsg('已经离开房间啦');
+  backToSelect(); setMode(wasMatched?'match':true);
+  if(wasMatchedLobby) setMatchMsg('已经退出匹配啦');
+  else if(wasMatched) setMatchMsg('已经离开这局啦，电脑接手你的宝宝');
+  else setOnlineMsg('已经离开房间啦');
   online.leaving=false;
   /* background sync: hand my seat to the computer / close the room
      if I was the last human. Skipped if I already rejoined this
@@ -3322,7 +3364,12 @@ function leaveOnlineRoom(){
         draft.seats.forEach(function(x,i){ if(x.playerId===pid) idx=i; });
         if(idx<0) return false;
         var seat=draft.seats[idx];
-        if(draft.phase==='lobby'){
+        if(draft.matched&&draft.phase==='lobby'){
+          /* a matched lobby cannot refill the empty seat, so one
+             player leaving dissolves the match for everyone instead
+             of leaving three people waiting forever */
+          draft.phase='closed'; draft.closedReason='matchLeft';
+        }else if(draft.phase==='lobby'){
           draft.seats.splice(idx,1);
           var humans=draft.seats.filter(function(x){ return x.kind==='human'; });
           if(!humans.length){ draft.phase='closed'; }
@@ -3388,32 +3435,45 @@ document.getElementById('copyLinkBtn').addEventListener('click',function(){ copy
 document.getElementById('copyLinkBtn2').addEventListener('click',function(){ copyInvite(this); });
 
 var lobbyRenderSig='';
+var matchReadyPending=false;
 function renderLobby(st){
   document.getElementById('selectScreen').style.display='none';
   document.getElementById('gameScreen').style.display='none';
   document.getElementById('lobbyScreen').style.display='block';
   document.getElementById('winOverlay').classList.remove('show');
+  var matched=isMatchedRoom(st);
+  var readyCount=st.seats.filter(function(x){ return !!x.ready; }).length;
+  /* chrome first (also on a seat-list cache hit below): a matched lobby
+     has no room code, no invite link and no host — just 准备 */
+  document.getElementById('lobbyTitle').innerHTML=matched
+    ?'匹配<span class="accent">大厅</span>'
+    :'等待<span class="accent">大厅</span>';
+  document.getElementById('lobbyRoomCodeWrap').style.display=matched?'none':'';
+  document.getElementById('lobbyInviteCard').style.display=matched?'none':'';
   document.getElementById('lobbyCode').textContent=st.roomCode;
   document.getElementById('inviteLinkInput').value=inviteLink(st.roomCode);
-  document.getElementById('lobbyPlayersTitle').textContent=
-    '已加入的玩家（'+st.seats.length+'/4）';
+  document.getElementById('lobbyPlayersTitle').textContent=matched
+    ?'匹配到的玩家（'+st.seats.length+'/4）· 已准备 '+readyCount+'/4'
+    :'已加入的玩家（'+st.seats.length+'/4）';
+  document.getElementById('leaveLobbyBtn').textContent=matched?'退出匹配':'离开房间';
   var now=Date.now(), list=document.getElementById('seatList');
   /* identical lobby = no rebuild: re-creating every seat row re-decodes
      every head image and reflows the list, which froze chat taps */
-  var sig=st.roomCode+'|'+st.hostId+'|'+st.seats.map(function(seat){
+  var sig=st.roomCode+'|'+(matched?'m':'')+'|'+st.hostId+'|'+st.seats.map(function(seat){
     var on=seat.kind==='human'&&(now-(seat.lastSeen||0)<STALE_MS);
     var bub=(typeof chat!=='undefined'&&chat&&seat.playerId)?chat.bubbles[seat.playerId]:null;
     return seat.charId+','+seat.nickname+','+seat.kind+','+(seat.playerId||'')+','
-      +(on?1:0)+','+((bub&&bub.until>now)?bub.text:'');
+      +(on?1:0)+','+(seat.ready?1:0)+','+(seat.aiControlled?1:0)+','
+      +((bub&&bub.until>now)?bub.text:'');
   }).join(';')+'|'+Object.keys(lobbySeatPending).join(',')
     ;
-  if(sig===lobbyRenderSig&&list.children.length===st.seats.length) return;
+  if(sig!==lobbyRenderSig||list.children.length!==st.seats.length){
   lobbyRenderSig=sig;
   list.innerHTML='';
   st.seats.forEach(function(seat,i){
     var c=charById(seat.charId);
     var row=document.createElement('div');
-    row.className='seatrow';
+    row.className='seatrow'+(matched&&seat.ready?' ready':'');
     if(online.justAddedAi&&online.justAddedAi.charId===seat.charId
        &&Date.now()-online.justAddedAi.at<900){
       row.classList.add('justadded');
@@ -3422,27 +3482,38 @@ function renderLobby(st){
     row.style.setProperty('--c',c.color); row.style.setProperty('--tint',c.tint);
     if(seat.playerId) row.dataset.pid=seat.playerId;
     var onlineNow=seat.kind==='human'&&(now-(seat.lastSeen||0)<STALE_MS);
-    var tag=seat.kind==='ai'?'电脑'
-      :(seat.playerId===st.hostId?'房主':(onlineNow?'在线':'可能掉线'));
+    var tag, tagCls='';
+    if(matched){
+      /* who is ready is the whole point of this lobby; no 房主 tag */
+      if(seat.aiControlled){ tag='电脑托管'; tagCls=seat.ready?' ready':' off'; }
+      else if(seat.ready){ tag='已准备'; tagCls=' ready'; }
+      else if(!onlineNow){ tag='未准备 · 可能掉线'; tagCls=' off'; }
+      else { tag='未准备'; tagCls=' notready'; }
+    }else{
+      tag=seat.kind==='ai'?'电脑'
+        :(seat.playerId===st.hostId?'房主':(onlineNow?'在线':'可能掉线'));
+      tagCls=(seat.kind==='human'&&!onlineNow?' off':'');
+    }
     var who=seat.playerId===myPlayerId()?'（你）':'';
     var bubble=(typeof chat!=='undefined'&&chat&&seat.playerId)?chat.bubbles[seat.playerId]:null;
     row.innerHTML='<div class="shead">'+headImgSmall(seat.charId)+'</div>'
       +(bubble&&bubble.until>Date.now()
         ?'<span class="lobbybubble">'+escHtml(bubble.text)+'</span>':'')
       +'<div class="smeta"><b>'+escHtml(seat.nickname)+who+'</b><span>'+c.name+'</span></div>'
-      +'<span class="stag'+(seat.kind==='human'&&!onlineNow?' off':'')+'">'+tag+'</span>'
-      +(isHost()&&seat.kind==='ai'
+      +'<span class="stag'+tagCls+'">'+tag+'</span>'
+      +(!matched&&isHost()&&seat.kind==='ai'
         ?'<button class="sremove" data-remove-ai="'+seat.charId+'" aria-label="移除BBNEXDO（电脑）">×</button>':'');
     list.appendChild(row);
   });
   list.querySelectorAll('[data-remove-ai]').forEach(function(b){
     b.addEventListener('click',function(){ removeAiSeat(b.dataset.removeAi); });
   });
-  /* host: add computer seats with unchosen babies */
+  }
+  /* host: add computer seats with unchosen babies (never in a match) */
   var addCard=document.getElementById('addAiCard');
   var chosen={}; st.seats.forEach(function(x){ chosen[x.charId]=1; });
   var free=CHARS.filter(function(c){ return !chosen[c.id]; });
-  if(isHost()&&st.seats.length<4&&free.length){
+  if(!matched&&isHost()&&st.seats.length<4&&free.length){
     addCard.classList.remove('hidden');
     var row2=document.getElementById('addAiRow'); row2.innerHTML='';
     free.forEach(function(c){
@@ -3463,13 +3534,32 @@ function renderLobby(st){
   }else addCard.classList.add('hidden');
   var startBtn=document.getElementById('lobbyStartBtn');
   var hint=document.getElementById('lobbyHint');
-  if(isHost()){
+  if(matched){
+    /* my own 准备 button: tap to ready up, tap again to cancel;
+       the 4th ready starts the game for everyone at once */
+    var mine=mySeatIn(st);
+    var iReady=!!(mine&&mine.ready);
+    startBtn.style.display='';
+    startBtn.classList.toggle('isready',iReady);
+    startBtn.disabled=matchReadyPending||!iAmSeatedHuman(st);
+    startBtn.textContent=matchReadyPending
+      ?(iReady?'正在取消…':'正在准备…')
+      :(iReady?'已准备 ✓（点我取消）':'准备');
+    hint.textContent=readyCount>=4
+      ?'4 个人都准备好啦，马上开局！'
+      :(iReady
+        ?'你已准备好啦，等其他人准备（'+readyCount+'/4）'
+        :'点「准备」，4 个人都准备好就自动开局啦（已准备 '+readyCount+'/4）');
+  }else if(isHost()){
+    startBtn.classList.remove('isready');
     startBtn.style.display='';
     startBtn.disabled=st.seats.length<2||Object.keys(lobbySeatPending).length>0;
+    startBtn.textContent='开始游戏';
     hint.textContent=st.seats.length<2
       ?'把邀请链接发给朋友，或者加个BBNEXDO（电脑）补位，就能开始啦'
       :'人到齐啦？点开始游戏吧（'+st.seats.length+' 个宝宝参赛）';
   }else{
+    startBtn.classList.remove('isready');
     startBtn.style.display='none';
     hint.textContent='等房主开始游戏…朋友到齐了房主会点开始';
   }
@@ -3555,7 +3645,7 @@ function addAiSeat(charId){
   SFX.pop();
   online.justAddedAi={charId:charId,at:Date.now()};
   var ok=optimisticLobbySeat('add:'+charId,function(draft){
-    if(draft.phase!=='lobby'||draft.hostId!==myPlayerId()) return false;
+    if(draft.matched||draft.phase!=='lobby'||draft.hostId!==myPlayerId()) return false;
     if(draft.seats.length>=4) return false;
     if(draft.seats.some(function(x){ return x.charId===charId; })) return false;
     draft.seats.push({playerId:null,nickname:'电脑',charId:charId,kind:'ai',
@@ -3570,7 +3660,7 @@ function removeAiSeat(charId){
   if(lobbySeatPending['rm:'+charId]) return;
   SFX.pop();
   optimisticLobbySeat('rm:'+charId,function(draft){
-    if(draft.phase!=='lobby'||draft.hostId!==myPlayerId()) return false;
+    if(draft.matched||draft.phase!=='lobby'||draft.hostId!==myPlayerId()) return false;
     var idx=-1;
     draft.seats.forEach(function(x,i){
       if(x.charId===charId&&x.kind==='ai') idx=i;
@@ -3582,7 +3672,48 @@ function removeAiSeat(charId){
     return !st.seats.some(function(x){ return x.charId===charId&&x.kind==='ai'; });
   });
 }
+/* 随机匹配: my 准备 toggle. Setting (not flipping) my ready flag keeps
+   the write idempotent under transactRoom retries, and the write that
+   makes all 4 ready starts the game in the same transaction — nobody
+   is host, nobody presses start for anyone else. */
+async function toggleMatchReady(){
+  var st=online.state;
+  if(matchReadyPending||!st||!isMatchedRoom(st)||st.phase!=='lobby') return;
+  var mine=mySeatIn(st);
+  if(!mine||!iAmSeatedHuman(st)) return;
+  var target=!mine.ready;
+  matchReadyPending=true; renderLobby(st);
+  ac(); if(target) SFX.select(); else SFX.pop();
+  try{
+    var res=await transactRoom(online.roomCode,function(draft){
+      if(!draft.matched||draft.phase!=='lobby') return false;
+      var seat=null;
+      draft.seats.forEach(function(x){
+        if(x.playerId===myPlayerId()) seat=x; });
+      if(!seat||seat.kind!=='human'||seat.aiControlled) return false;
+      seat.ready=target;
+      if(target&&draft.seats.length===4
+         &&draft.seats.every(function(x){ return !!x.ready; })){
+        var keepSeq=(draft.game&&draft.game.eventSeq)||0;
+        draft.game=freshGame(draft.seats.length);
+        draft.game.eventSeq=keepSeq;
+        draft.game.log='4 个人都准备好啦，游戏开始！先把 4 个宝宝都送回家的一家获胜';
+        draft.phase='playing';
+        pushEvent(draft,{type:'start',seat:0,log:draft.game.log});
+      }
+      return true;
+    });
+    if(res.state) handleOnlineState(res.state);
+  }catch(e){
+    document.getElementById('lobbyHint').textContent='网络不太好，再点一次准备吧';
+  }finally{
+    matchReadyPending=false;
+    if(online.active&&online.state&&online.state.phase==='lobby')
+      renderLobby(online.state);
+  }
+}
 document.getElementById('lobbyStartBtn').addEventListener('click',async function(){
+  if(isMatchedRoom(online.state)){ toggleMatchReady(); return; }
   if(Object.keys(lobbySeatPending).length){
     document.getElementById('lobbyHint').textContent='宝宝正在坐进来，稍等一下下再开始';
     return;
@@ -3590,7 +3721,7 @@ document.getElementById('lobbyStartBtn').addEventListener('click',async function
   ac(); SFX.launch();
   try{
     var res=await transactRoom(online.roomCode,function(draft){
-      if(draft.phase!=='lobby'||draft.hostId!==myPlayerId()) return false;
+      if(draft.matched||draft.phase!=='lobby'||draft.hostId!==myPlayerId()) return false;
       if(draft.seats.length<2) return false;
       var keepSeq=(draft.game&&draft.game.eventSeq)||0;
       draft.game=freshGame(draft.seats.length);
@@ -3602,19 +3733,43 @@ document.getElementById('lobbyStartBtn').addEventListener('click',async function
     if(res.state) handleOnlineState(res.state);
   }catch(e){ setOnlineStatus('网络不太好，再试一次'); }
 });
-/* host: rematch after a win, or back to lobby mid-game */
+/* rematch after a win, or back to lobby mid-game. Normal rooms: host
+   only. Matched rooms have no host: after a finished game anyone can
+   send everyone back to the 匹配大厅 to ready up again; mid-game a
+   match cannot be reset by anybody. */
 async function onlineRestartOrLobby(){
   var st=online.state; if(!st) return;
-  if(!isHost()){ say('等房主来操作哦'); return; }
+  var matched=isMatchedRoom(st);
+  if(matched){
+    if(st.phase!=='finished'){ say('这局打完才能再来一局哦'); return; }
+    if(!iAmSeatedHuman(st)){ say('等其他人回大厅准备哦'); return; }
+  }else if(!isHost()){ say('等房主来操作哦'); return; }
   if(online.restarting) return;
   online.restarting=true;
   document.getElementById('winOverlay').classList.remove('show');
   /* instant visible response; the room syncs behind it */
   var rb=document.getElementById('restartBtn'), label=rb.textContent;
-  var busyTxt=st.phase==='finished'?'正在再来一局…':'正在回到大厅…';
+  var busyTxt=matched?'正在回匹配大厅…'
+    :(st.phase==='finished'?'正在再来一局…':'正在回到大厅…');
   rb.disabled=true; rb.textContent=busyTxt; setOnlineStatus(busyTxt);
+  var wb=document.getElementById('winAgainBtn');
+  if(wb) wb.disabled=true;
   try{
     var res=await transactRoom(online.roomCode,function(draft){
+      if(draft.matched){
+        if(draft.phase!=='finished') return false;
+        var seat=null;
+        draft.seats.forEach(function(x){
+          if(x.playerId===myPlayerId()) seat=x; });
+        if(!seat||seat.kind!=='human'||seat.aiControlled) return false;
+        draft.phase='lobby';
+        /* everyone readies up again; a computer-taken-over seat is
+           ready by default so a dropped player cannot block the
+           rematch (coming back in person un-readies it, see
+           reclaimSeat) */
+        draft.seats.forEach(function(x){ x.ready=!!x.aiControlled; });
+        return true;
+      }
       if(draft.hostId!==myPlayerId()) return false;
       if(draft.phase==='finished'){
         var keepSeq=draft.game.eventSeq||0;
@@ -3629,9 +3784,9 @@ async function onlineRestartOrLobby(){
       return true;
     });
     if(res.state) handleOnlineState(res.state);
-    else{ rb.disabled=false; rb.textContent=label; }
+    else{ rb.disabled=false; rb.textContent=label; if(wb) wb.disabled=false; }
   }catch(e){
-    rb.disabled=false; rb.textContent=label;
+    rb.disabled=false; rb.textContent=label; if(wb) wb.disabled=false;
     setOnlineStatus('网络不太好，再试一次');
   }finally{ online.restarting=false; }
 }
@@ -3645,6 +3800,14 @@ function syncPlayerMeta(st){
     pl.isHuman=seat.kind==='human';
     pl.isMine=seat.playerId===myPlayerId()&&!seat.aiControlled;
   });
+}
+function syncOnlineBar(st){
+  var matched=isMatchedRoom(st);
+  document.getElementById('onlineBarLabel').innerHTML=matched
+    ?'随机匹配'
+    :'联机房间 <span class="ocode" id="onlineBarCode">'+escHtml(st.roomCode)+'</span>';
+  /* a matched game is already full: no invite link to hand out */
+  document.getElementById('copyLinkBtn2').style.display=matched?'none':'';
 }
 function buildOnlineBoard(st){
   gameToken++;
@@ -3663,7 +3826,7 @@ function buildOnlineBoard(st){
   document.getElementById('lobbyScreen').style.display='none';
   document.getElementById('gameScreen').style.display='block';
   document.getElementById('onlineBar').classList.add('show');
-  document.getElementById('onlineBarCode').textContent=st.roomCode;
+  syncOnlineBar(st);
   document.getElementById('winOverlay').classList.remove('show');
   buildBoard(); buildPieces(); showDice(diceValue,false); hideCenterDice();
   window.scrollTo(0,0);
@@ -3683,10 +3846,12 @@ function applyOnlineUI(st){
   var g=st.game, pl=players[current];
   if(!pl) return;
   var c=charById(pl.charId), mine=canControlSeat(current);
-  document.getElementById('onlineBarCode').textContent=st.roomCode;
-  /* takeover buttons: host can hand a long-silent friend's seat to the computer */
+  syncOnlineBar(st);
+  /* takeover buttons: hand a long-silent player's seat to the
+     computer — the host in a normal room, anyone seated in a match */
   var tRow=document.getElementById('takeoverRow'); tRow.innerHTML='';
-  if(isHost()&&st.phase==='playing'){
+  if(st.phase==='playing'&&(isHost()
+     ||(isMatchedRoom(st)&&iAmSeatedHuman(st)))){
     var now=Date.now();
     st.seats.forEach(function(seat,i){
       if(seat.kind==='human'&&!seat.aiControlled&&seat.playerId!==myPlayerId()
@@ -3702,10 +3867,23 @@ function applyOnlineUI(st){
   var restartBtn=document.getElementById('restartBtn');
   var reselectBtn=document.getElementById('reselectBtn');
   reselectBtn.textContent='退出房间';
-  if(st.phase==='finished'){
+  if(isMatchedRoom(st)){
+    /* no host: mid-game nobody can reset the match; once finished,
+       anyone can take everyone back to the ready lobby */
+    if(st.phase==='finished'){
+      restartBtn.style.display='';
+      restartBtn.textContent='回匹配大厅';
+      restartBtn.disabled=!iAmSeatedHuman(st);
+    }else{
+      restartBtn.style.display='none';
+      restartBtn.disabled=true;
+    }
+  }else if(st.phase==='finished'){
+    restartBtn.style.display='';
     restartBtn.textContent=isHost()?'再来一局':'等房主再来一局';
     restartBtn.disabled=!isHost();
   }else{
+    restartBtn.style.display='';
     restartBtn.textContent=isHost()?'回到大厅':'等房主操作';
     restartBtn.disabled=!isHost();
   }
@@ -3717,8 +3895,11 @@ function applyOnlineUI(st){
     var key=g.id+'-'+g.winner;
     if(online.winShownFor!==key){
       online.winShownFor=key;
-      document.getElementById('winAgainBtn').textContent=isHost()?'再来一局':'等房主再来一局';
-      document.getElementById('winAgainBtn').disabled=!isHost();
+      document.getElementById('winAgainBtn').textContent=isMatchedRoom(st)
+        ?'回大厅再来一局'
+        :(isHost()?'再来一局':'等房主再来一局');
+      document.getElementById('winAgainBtn').disabled=isMatchedRoom(st)
+        ?!iAmSeatedHuman(st):!isHost();
       document.getElementById('winReselectBtn').textContent='退出房间';
       winGame(players[g.winner]);
     }
@@ -3758,6 +3939,8 @@ function handleOnlineState(st){
       pageLock.savedY=0; syncPageLockToViewport();
     }else document.body.style.top='0px';
   }
+  if(online.lastPhase==='lobby'&&st.phase==='playing'&&isMatchedRoom(st))
+    SFX.launch(); /* 4th 准备 landed: the match starts for everyone */
   online.lastPhase=st.phase;
   online.lastVersion=st.version;
   online.state=st;
@@ -4055,9 +4238,21 @@ async function takeoverSeat(idx){
   SFX.pop();
   try{
     var res=await transactRoom(online.roomCode,function(draft){
-      if(draft.hostId!==myPlayerId()||draft.phase!=='playing') return false;
+      if(draft.phase!=='playing') return false;
       var seat=draft.seats[idx];
       if(!seat||seat.kind!=='human'||seat.aiControlled) return false;
+      if(draft.hostId!==myPlayerId()){
+        /* matched rooms have no host: any seated player may hand a
+           silent seat to the computer, and quietly takes over as
+           the invisible coordinator if that seat was coordinating */
+        if(!draft.matched) return false;
+        var me=null;
+        draft.seats.forEach(function(x){
+          if(x.playerId===myPlayerId()) me=x; });
+        if(!me||me.kind!=='human'||me.aiControlled
+           ||seat.playerId===myPlayerId()) return false;
+        if(draft.hostId===seat.playerId) draft.hostId=myPlayerId();
+      }
       seat.aiControlled=true;
       draft.game.log=seat.nickname+' 好像掉线啦，电脑先替她玩，回来还能接手';
       pushEvent(draft,{type:'log',seat:idx,log:draft.game.log});
@@ -4109,7 +4304,8 @@ function updateChatBadge(){
     if(el.classList.contains('hidden')!==hide) el.classList.toggle('hidden',hide);
   });
   var codeEl=document.getElementById('chatRoomCode');
-  var codeTxt=online.roomCode?('房间 '+online.roomCode):'';
+  var codeTxt=isMatchedRoom(online.state)?'随机匹配'
+    :(online.roomCode?('房间 '+online.roomCode):'');
   if(codeEl&&codeEl.textContent!==codeTxt) codeEl.textContent=codeTxt;
 }
 /* entry buttons live in the turn bar (in-game) and the lobby seat card,
@@ -4995,12 +5191,15 @@ renderChatMessages(true);
 /* ---------- random matchmaking （随机匹配） ----------
    One queue document in its own fresh namespace. A player fills a
    nickname and joins the queue; matching is fixed at 4 players.
-   When 4 fresh waiters are queued, the earliest waiter (the host)
-   claims the group, creates the room already lobby （凑齐自动进大厅，
-   chat, host starts when everyone agrees), and writes a match
-   record the others pick up on their next poll to enter the same
-   room. Nobody picks a baby: the host shuffles the six babies and
-   deals one to each player, so all four are different.
+   When 4 fresh waiters are queued, the earliest waiter claims the
+   group, creates the room already in the 匹配大厅 (matched:true,
+   everyone ready:false) and writes a match record the others pick
+   up on their next poll to enter the same lobby. There is no host:
+   each player taps 准备, the lobby shows who is ready, and the write
+   that makes all 4 ready starts the game (see toggleMatchReady).
+   Nobody picks a baby: the six babies are shuffled and dealt one to
+   each player, so all four are different. hostId is kept only as an
+   invisible coordinator for presence / computer-seat driving.
    Waiters heartbeat with a top-level seen-<pid> PATCH every ~6s
    (never clobbers the queue) and poll the queue every ~2.5s with
    jitter + exponential backoff, so a handful of matchers cannot
@@ -5247,7 +5446,7 @@ async function formMatch(group){
     }
     var seats=group.map(function(g,gi){
       return {playerId:g.pid,nickname:g.nick,charId:pool[gi],
-        kind:'human',lastSeen:Date.now()};
+        kind:'human',ready:false,lastSeen:Date.now()};
     });
     var chars={};
     seats.forEach(function(s){ chars[s.playerId]=s.charId; });
@@ -5255,7 +5454,7 @@ async function formMatch(group){
       code=randToken(6); ns=shardNs(code);
       if(await getRoom(code,ns)) continue;
       var now2=Date.now();
-      var state={version:1,roomCode:code,hostId:me,phase:'lobby',
+      var state={version:1,roomCode:code,hostId:me,matched:true,phase:'lobby',
         createdAt:now2,updatedAt:now2,lastWriter:randToken(10),
         seats:seats,messages:[],game:freshGame(seats.length)};
       await putRoom(code,state,ns);
@@ -5309,13 +5508,18 @@ async function formMatch(group){
 function noteMatchedChar(myCharId){
   var text=(myCharId&&charById(myCharId))
     ? '匹配成功！系统随机分给你 '+charById(myCharId).name
-      +'。在大厅聊聊，商量好房主点开始吧'
-    : '匹配成功进大厅啦！聊聊，商量好房主点开始吧';
+      +'。点「准备」，4 个人都准备好就自动开局啦'
+    : '匹配成功进大厅啦！点「准备」，4 个人都准备好就自动开局啦';
   setTimeout(function(){
     var hint=document.getElementById('lobbyHint');
-    if(hint&&document.getElementById('lobbyScreen').style.display==='block')
+    if(hint&&document.getElementById('lobbyScreen').style.display==='block'){
+      /* announce my baby, then hand the hint back to the ready count */
       hint.textContent=text;
-    else say(text);
+      setTimeout(function(){
+        if(online.active&&online.state&&online.state.phase==='lobby')
+          renderLobby(online.state);
+      },3600);
+    }else say(text);
   },350);
 }
 async function enterMatchedRoom(m){
