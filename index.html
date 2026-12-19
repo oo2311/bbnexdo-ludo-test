@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh-CN" data-version="v37">
+<html lang="zh-CN" data-version="v40">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
@@ -561,17 +561,15 @@ body.chatopen *,body.chatopen *::before,body.chatopen *::after{animation-play-st
   font-size:11px;letter-spacing:.5px;border-radius:999px;padding:1px 8px;vertical-align:middle}
 .chathead .vertag{background:#e8f7ff;color:var(--deep)}
 .verline{text-align:center;color:rgba(255,255,255,.85);font-weight:700;font-size:12px;margin:14px 0 0;position:relative;z-index:2}
-/* signature at the very bottom of the home screen, same card as the
-   whack-a-mole game: white card, pink dashed border, two lines */
-.signature{display:flex;justify-content:center;margin:16px 0 4px;position:relative;z-index:2}
-.signature .sig-card{display:inline-flex;flex-direction:column;align-items:center;gap:3px;
-  background:rgba(255,255,255,.94);color:#c94f6e;
-  border:2.5px dashed var(--pink);border-radius:26px;
-  padding:10px 26px;font-size:15px;font-weight:800;letter-spacing:.02em;line-height:1.45;
-  box-shadow:0 4px 0 rgba(217,79,112,.35),0 10px 20px rgba(8,80,120,.25)}
-.signature .sig-line{display:inline-flex;align-items:center;gap:7px;white-space:nowrap}
-.signature .sig-heart{color:#e83e63;font-size:16px}
-.signature .sig-id{font-weight:800;color:var(--deep)}
+/* signature at the very bottom of the home screen: middle size,
+   clear to read but blended into the background so it does not stand out */
+.signature{display:flex;flex-direction:column;align-items:center;gap:2px;
+  margin:7px 0 2px;position:relative;z-index:2;
+  color:rgba(255,255,255,.78);font-size:13px;font-weight:600;
+  letter-spacing:.02em;line-height:1.55;text-align:center}
+.signature .sig-line{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+.signature .sig-heart{color:rgba(255,255,255,.7);font-size:12px}
+.signature .sig-id{font-weight:700;color:rgba(255,255,255,.82)}
 #updateBanner{position:fixed;left:50%;top:calc(10px + env(safe-area-inset-top,0px));transform:translateX(-50%);
   z-index:43;width:max-content;max-width:92vw;background:#ff5f86;color:#fff;font-weight:800;font-size:15px;
   padding:12px 20px;border-radius:999px;box-shadow:0 4px 0 #d63a4e;touch-action:manipulation}
@@ -810,8 +808,8 @@ body.chatopen *,body.chatopen *::before,body.chatopen *::after{animation-play-st
         10分钟没人操作，房间自动结束。
       </div>
     </div>
-    <p class="verline">BBNEXDO飞行棋 · v37（署名版）</p>
-    <p class="signature"><span class="sig-card"><span class="sig-line"><span class="sig-heart" aria-hidden="true">♡</span>Threads <span class="sig-id">@imoo2311</span><span class="sig-heart" aria-hidden="true">♡</span></span><span class="sig-line"><span class="sig-heart" aria-hidden="true">♡</span>GitHub <span class="sig-id">@oo2311</span><span class="sig-heart" aria-hidden="true">♡</span></span></span></p>
+    <p class="verline">BBNEXDO飞行棋</p>
+    <p class="signature"><span class="sig-line"><span class="sig-heart" aria-hidden="true">♡</span>Threads <span class="sig-id">@imoo2311</span><span class="sig-heart" aria-hidden="true">♡</span></span><span class="sig-line"><span class="sig-heart" aria-hidden="true">♡</span>GitHub <span class="sig-id">@oo2311</span><span class="sig-heart" aria-hidden="true">♡</span></span></p>
   </section>
 
   <!-- ===== LOBBY SCREEN ===== -->
@@ -901,7 +899,7 @@ body.chatopen *,body.chatopen *::before,body.chatopen *::after{animation-play-st
 <button id="updateBanner" class="hidden" type="button">有新版啦，点这里刷新到最新版</button>
 <div class="chatbackdrop" id="chatBackdrop"></div>
 <section class="chatpanel" id="chatPanel" aria-label="房间聊天" aria-hidden="true">
-  <div class="chathead"><b>房间聊天</b><span id="chatRoomCode"></span><span class="vertag">v37</span>
+  <div class="chathead"><b>房间聊天</b><span id="chatRoomCode"></span>
     <button class="chatclose" id="chatCloseBtn" type="button">收起</button></div>
   <div class="quickrow" id="quickRow">
     <button class="quickchip" data-quick="快点快点">快点快点</button>
@@ -2293,7 +2291,7 @@ function roomUrl(code,ns){
     ?online.roomNs:shardNs(code));
   return 'https://mantledb.sh/v2/'+useNs+'/room-'+code;
 }
-var APP_VERSION='v37';
+var APP_VERSION='v40';
 function inviteLink(code){
   var host=window.location.hostname||'';
   if(host==='oo2311.github.io')
