@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh-CN" data-version="v40">
+<html lang="zh-CN" data-version="v41">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
@@ -361,6 +361,29 @@ button{font-family:inherit;cursor:pointer;border:none;background:none;color:inhe
 @media(prefers-reduced-motion:reduce){
   .centerdice .cd-ring,.centerdice.rolling .cd-scene,.centerdice.settled .cd-scene,.controls .dice-scene.back{animation:none}
 }
+/* someone left / was handed to the computer / came back: a banner
+   across the middle of the board, big enough to notice mid-game
+   (the one-line log under the board was too easy to miss) */
+.leavebanner{position:absolute;left:50%;top:50%;z-index:46;pointer-events:none;
+  width:max-content;max-width:92%;display:flex;align-items:center;gap:11px;
+  background:rgba(255,255,255,.97);border:3px solid #ffb3c6;border-radius:999px;
+  padding:8px 20px 8px 9px;box-shadow:0 6px 0 rgba(217,79,112,.35),0 18px 34px rgba(8,80,120,.35);
+  opacity:0;visibility:hidden;transform:translate(-50%,-50%) scale(.7);
+  transition:opacity .22s ease,transform .3s cubic-bezier(.2,1.5,.4,1),visibility 0s linear .35s}
+.leavebanner.show{opacity:1;visibility:visible;transform:translate(-50%,-50%) scale(1);
+  transition:opacity .18s ease,transform .34s cubic-bezier(.2,1.5,.4,1)}
+.leavebanner .lbhead{flex:none;width:52px;height:52px;border-radius:50%;display:flex;
+  align-items:flex-end;justify-content:center;overflow:hidden;
+  background:radial-gradient(circle at 35% 30%,#fff,var(--tint,#ffe3e8) 80%)}
+.leavebanner .lbhead img{height:55px;width:auto;max-width:none;pointer-events:none}
+.leavebanner .lbtext{min-width:0;line-height:1.3}
+.leavebanner .lbtext b{display:block;font-size:19px;font-weight:800;color:#d63a4e;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.leavebanner .lbtext span{display:block;font-size:13.5px;font-weight:700;color:#41627a;line-height:1.35}
+.leavebanner.back{border-color:#8fe3bb;box-shadow:0 6px 0 rgba(20,128,77,.3),0 18px 34px rgba(8,80,120,.35)}
+.leavebanner.back .lbtext b{color:#14804d}
+@media(prefers-reduced-motion:reduce){.leavebanner{transition:opacity .2s ease,visibility 0s linear .25s}
+  .leavebanner.show{transform:translate(-50%,-50%)}}
 .ctl-text{flex:1;min-width:0}
 .ctl-text b{font-size:15px;display:block;line-height:1.3}
 .ctl-text span{font-size:12px;color:#6b8598;font-weight:700;line-height:1.45;display:block}
@@ -872,6 +895,10 @@ body.chatopen *,body.chatopen *::before,body.chatopen *::after{animation-play-st
           <div class="cd-halo"></div><div class="cd-ring"></div>
           <div class="dice-scene cd-scene"><div class="dice" id="diceBig"></div></div>
           <div class="cd-label" id="cdLabel"></div>
+        </div>
+        <div class="leavebanner" id="leaveBanner" role="status" aria-live="polite">
+          <span class="lbhead" id="leaveBannerHead"></span>
+          <span class="lbtext"><b id="leaveBannerTitle"></b><span id="leaveBannerSub"></span></span>
         </div>
       </div>
     </div>
@@ -2291,7 +2318,7 @@ function roomUrl(code,ns){
     ?online.roomNs:shardNs(code));
   return 'https://mantledb.sh/v2/'+useNs+'/room-'+code;
 }
-var APP_VERSION='v40';
+var APP_VERSION='v41';
 function inviteLink(code){
   var host=window.location.hostname||'';
   if(host==='oo2311.github.io')
@@ -2645,11 +2672,11 @@ function setMode(mode){
   document.getElementById('singlePanel').classList.toggle('hidden',mode!=='single');
   document.getElementById('onlinePanel').classList.toggle('hidden',mode!=='online');
   document.getElementById('matchPanel').classList.toggle('hidden',mode!=='match');
-  if(mode==='online'){ refreshOnlineGrid(); refreshRoomCount(); refreshOnlineCount(); }
+  if(mode==='online'){ refreshOnlineGrid(); refreshRoomCount(); refreshOnlineCount(true); }
   if(mode==='match'){
     var mn=document.getElementById('matchNickInput');
     if(mn&&!mn.value) mn.value=storeGet('bbnexdoNickname')||'';
-    refreshRoomCount(); refreshOnlineCount();
+    refreshRoomCount(); refreshOnlineCount(true);
     if(typeof startMatchCountWatch==='function') startMatchCountWatch();
   }else if(typeof stopMatchCountWatch==='function') stopMatchCountWatch();
 }
@@ -2752,9 +2779,14 @@ function renderRoomCount(){
   if(btn&&!btn.dataset.creating)
     btn.disabled=(roomCount!==null&&roomCount>=ROOM_CAP);
 }
-async function refreshRoomCount(){
+async function refreshRoomCount(force){
   renderRoomCount(); /* …/50 while loading, never blank/hidden */
   if(Date.now()<roomCountRetryAt) return roomCount; /* backing off */
+  /* the counts loop ticks every few seconds for 在线人数； the room
+     count itself only needs re-reading about every 9s (force=true
+     for the create-room cap check) */
+  if(force!==true&&roomCount!==null&&Date.now()-roomCountAt<9000)
+    return roomCount;
   try{
     roomCount=await fetchRoomCount();
     roomCountAt=Date.now(); roomCountRetryAt=0;
@@ -2772,15 +2804,18 @@ function roomCountLoop(){
   if(roomCountTimer) clearTimeout(roomCountTimer);
   var tick=function(){
     /* the counts line lives on the home screen (all three entries)
-       and in the lobby; only spend requests while it is on screen */
+       and in the lobby; only spend requests while it is on screen.
+       Ticks every ~4s so 在线人数 / 房间数 update by themselves —
+       nobody should have to tap or refresh to see the newest
+       number. Each refresh throttles/backoff-protects itself. */
     var homeVisible=document.getElementById('selectScreen').style.display!=='none';
     var lobbyVisible=document.getElementById('lobbyScreen').style.display==='block';
     if(!document.hidden&&(homeVisible||lobbyVisible)){
       refreshRoomCount(); refreshOnlineCount();
     }
-    roomCountTimer=setTimeout(tick,jitter(60000));
+    roomCountTimer=setTimeout(tick,jitter(4000));
   };
-  roomCountTimer=setTimeout(tick,jitter(60000));
+  roomCountTimer=setTimeout(tick,jitter(4000));
 }
 
 /* ---------- online people count （在线 X 人） ----------
@@ -2792,8 +2827,9 @@ function roomCountLoop(){
    heartbeats nor the count lists can exhaust one namespace's free
    10,000 requests/day, and a hiccup here can never touch rooms,
    the room count, or matchmaking. Counting lists the 8 shards —
-   only while the home / lobby line is on screen, at most every
-   ~20s, backing off hard on 429/5xx. */
+   only while the home / lobby line is on screen — every ~3.5s
+   while that line is being watched (match / online tab, lobby)
+   so the number is live, backing off hard on 429/5xx. */
 var ONLINE_SHARDS=8;
 var ONLINE_PRESENCE_NS='bbnexdo-ludo-online1-81a59018-s';
 var ONLINE_FRESH_MS=90*1000;
@@ -2878,8 +2914,15 @@ async function refreshOnlineCount(force){
   renderRoomCount();
   if(onlineCountInFlight) return onlineCount;
   if(Date.now()<onlineCountRetryAt) return onlineCount; /* backing off */
-  if(!force&&onlineCount!==null&&Date.now()-onlineCountAt<20000)
-    return onlineCount; /* fresh enough; save the quota */
+  /* near-realtime while the 在线人数 line is being watched (match /
+     online tab, lobby): re-read every ~3.5s so people arriving or
+     leaving show up on their own. The single-player tab, where
+     nobody is counting heads, re-reads every ~15s to save quota. */
+  var watching=(typeof homeMode!=='undefined'&&homeMode!=='single')
+    ||document.getElementById('lobbyScreen').style.display==='block';
+  if(!force&&onlineCount!==null
+     &&Date.now()-onlineCountAt<(watching?3500:15000))
+    return onlineCount;
   onlineCountInFlight=true;
   try{
     onlineCount=await fetchOnlineCount();
@@ -2978,7 +3021,7 @@ async function createRoom(){
   try{
     /* 50-room cap: check the live count first (joining an existing
        room is never blocked). Stats failure fails open. */
-    var count=await refreshRoomCount();
+    var count=await refreshRoomCount(true);
     if(count!==null&&count>=ROOM_CAP){
       setOnlineMsg('房间满啦（'+count+'/'+ROOM_CAP+'），等一会儿再开吧',true);
       return;
@@ -3124,7 +3167,7 @@ async function reclaimSeat(code){
         seat.aiControlled=false;
         if(draft.matched&&draft.phase==='lobby') seat.ready=false;
         if(draft.phase==='playing')
-          pushEvent(draft,{type:'log',seat:draft.seats.indexOf(seat),
+          pushEvent(draft,{type:'log',seat:draft.seats.indexOf(seat),notice:'back',
             log:seat.nickname+' 回来啦，继续自己玩'});
       }
       return true;
@@ -3292,8 +3335,10 @@ function startOnlineLoops(){
    of waiting out the slow hidden-tab cadence */
 document.addEventListener('visibilitychange',function(){
   if(document.hidden){ dropPresenceOnHide(); return; }
-  /* back on screen: I count as online again right away */
-  writeOnlinePresence().then(refreshOnlineCount);
+  /* back on screen: I count as online again right away, and the
+     counts line re-reads at once instead of waiting for its tick */
+  writeOnlinePresence().then(function(){ refreshOnlineCount(true); });
+  refreshRoomCount();
   if(typeof matchResumeOnShow==='function') matchResumeOnShow();
   if(online.active&&!online.leaving){
     schedulePoll(0);
@@ -3404,7 +3449,7 @@ function leaveOnlineRoom(){
             return x.kind==='human'&&!x.aiControlled; });
           if(!humansLeft.length) draft.phase='closed';
           else if(draft.phase==='playing')
-            pushEvent(draft,{type:'log',seat:idx,
+            pushEvent(draft,{type:'log',seat:idx,notice:'leave',
               log:seat.nickname+' 离开啦，电脑接手这个宝宝'});
         }
         return true;
@@ -3846,6 +3891,7 @@ function buildOnlineBoard(st){
   syncOnlineBar(st);
   document.getElementById('winOverlay').classList.remove('show');
   buildBoard(); buildPieces(); showDice(diceValue,false); hideCenterDice();
+  hideLeaveBanner();
   window.scrollTo(0,0);
 }
 function applySnapshot(st){
@@ -3977,6 +4023,7 @@ function handleOnlineState(st){
     if(online.boardGameId) gameToken++;
     online.boardGameId=null; online.winShownFor='';
     gameOver=true; busy=false; awaitingMove=false; hideCenterDice();
+    hideLeaveBanner();
     renderLobby(st);
     return;
   }
@@ -4000,6 +4047,49 @@ function handleOnlineState(st){
   if(unseen.length){ processOnlineQueue(); return; }
   applySnapshot(st); applyOnlineUI(st);
   maybeDriveOnline();
+}
+/* board-middle banner when a player leaves / is handed to the
+   computer / comes back, so everyone still playing actually sees
+   it happen instead of only a one-line log under the board.
+   Notices queue up and show one at a time, ~3.6s each. */
+var leaveBannerQueue=[], leaveBannerTimer=null;
+function showLeaveBanner(kind,seatIdx){
+  var pl=players[seatIdx]; if(!pl) return;
+  var c=charById(pl.charId), nick=pl.nickname||'有位朋友';
+  var title,sub;
+  if(kind==='back'){ title=nick+' 回来啦'; sub='继续自己玩啦，其他人继续'; }
+  else if(kind==='takeover'){ title=nick+' 好像掉线啦';
+    sub='电脑先替她玩'+(c?'（'+c.name+'）':'')+'，其他人继续'; }
+  else{ title=nick+' 离开啦';
+    sub='电脑接手这个宝宝'+(c?'（'+c.name+'）':'')+'，其他人继续玩'; }
+  leaveBannerQueue.push({kind:kind,title:title,sub:sub,
+    charId:pl.charId,tint:c?c.tint:''});
+  if(!leaveBannerTimer) nextLeaveBanner();
+}
+function nextLeaveBanner(){
+  var el=document.getElementById('leaveBanner');
+  var item=leaveBannerQueue.shift();
+  if(!el||!item){ leaveBannerTimer=null; return; }
+  var head=document.getElementById('leaveBannerHead');
+  head.innerHTML=headImgSmall(item.charId);
+  head.style.setProperty('--tint',item.tint||'#ffe3e8');
+  document.getElementById('leaveBannerTitle').textContent=item.title;
+  document.getElementById('leaveBannerSub').textContent=item.sub;
+  el.classList.toggle('back',item.kind==='back');
+  el.classList.remove('show');
+  void el.offsetWidth; /* restart the pop-in for back-to-back notices */
+  el.classList.add('show');
+  SFX.pop();
+  leaveBannerTimer=setTimeout(function(){
+    el.classList.remove('show');
+    leaveBannerTimer=setTimeout(nextLeaveBanner,320);
+  },3600);
+}
+function hideLeaveBanner(){
+  leaveBannerQueue=[];
+  if(leaveBannerTimer){ clearTimeout(leaveBannerTimer); leaveBannerTimer=null; }
+  var el=document.getElementById('leaveBanner');
+  if(el) el.classList.remove('show');
 }
 async function processOnlineQueue(){
   if(online.processing) return;
@@ -4029,6 +4119,14 @@ async function processOnlineQueue(){
         busy=false;
       }else if(ev.log){
         say(ev.log);
+        /* leave / takeover / comeback news gets the board banner;
+           the log-text fallback covers friends still on an older
+           cached version that sends no notice field */
+        var notice=ev.notice
+          ||(ev.type==='log'&&/离开啦/.test(ev.log)?'leave'
+            :ev.type==='log'&&/掉线啦/.test(ev.log)?'takeover'
+            :ev.type==='log'&&/回来啦/.test(ev.log)?'back':'');
+        if(notice) showLeaveBanner(notice,ev.seat);
       }
       /* settle on the event's authoritative snapshot */
       if(online.state&&online.boardGameId===online.state.game.id){
@@ -4272,7 +4370,7 @@ async function takeoverSeat(idx){
       }
       seat.aiControlled=true;
       draft.game.log=seat.nickname+' 好像掉线啦，电脑先替她玩，回来还能接手';
-      pushEvent(draft,{type:'log',seat:idx,log:draft.game.log});
+      pushEvent(draft,{type:'log',seat:idx,notice:'takeover',log:draft.game.log});
       return true;
     });
     if(res.state) handleOnlineState(res.state);
@@ -5232,9 +5330,9 @@ var match={active:false,entering:false,forming:false,
 function matchQueueUrl(){ return 'https://mantledb.sh/v2/'+MATCH_NS+'/queue'; }
 /* 当前正在匹配 X 人: fresh waiters in the queue right now, shown
    under the match title whether or not I have joined yet. While I
-   am matching, my own 2.5s queue poll feeds the number; before
+   am matching, my own 2s queue poll feeds the number; before
    that (and after cancelling) a light watcher polls the same queue
-   doc every ~3s, only while this page is on screen. A failed read
+   doc every ~2s, only while this page is on screen. A failed read
    keeps the last known number (… if never read) instead of
    claiming nobody is waiting. */
 var matchQueueCount=null, matchCountTimer=null, matchCountFail=0;
@@ -5279,8 +5377,10 @@ function startMatchCountWatch(){
     if(!document.hidden&&homeVisible&&!match.active)
       await refreshMatchQueueCount();
     if(homeMode!=='match') return;
+    /* ~2s cadence: 当前正在匹配 X 人 moves by itself as people
+       join / leave the queue, no tap or refresh needed */
     var base=matchCountFail>0
-      ? Math.min(15000,3000*Math.pow(2,matchCountFail)) : 3000;
+      ? Math.min(8000,2000*Math.pow(2,matchCountFail)) : 2000;
     matchCountTimer=setTimeout(tick,jitter(base));
   };
   matchCountTimer=setTimeout(tick,0);
@@ -5413,7 +5513,7 @@ function scheduleMatchPoll(delay){
   match.timer=setTimeout(async function(){
     await pollMatchOnce();
     if(!match.active||match.entering) return;
-    var base=2500;
+    var base=2000;
     if(match.failStreak>0)
       base=Math.min(20000,base*Math.pow(2,Math.min(match.failStreak,3)));
     scheduleMatchPoll(jitter(base));
@@ -5503,7 +5603,7 @@ async function formMatch(group){
       return true;
     });
     if(!claim.ok){ match.forming=false; renderMatchUI(); return; }
-    var count=await refreshRoomCount();
+    var count=await refreshRoomCount(true);
     if(count!==null&&count>=ROOM_CAP){
       await releaseMatchClaim();
       match.forming=false; renderMatchUI();
