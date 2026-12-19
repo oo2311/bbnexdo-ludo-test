@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh-CN" data-version="v35">
+<html lang="zh-CN" data-version="v36">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
@@ -432,6 +432,11 @@ input{font-family:inherit}
   margin-right:5px;box-shadow:0 0 0 2px rgba(255,255,255,.55);vertical-align:1px}
 /* random matchmaking: fixed 4 players, babies assigned at random */
 .matchpanel{position:relative;z-index:2}
+.matchcount{width:fit-content;max-width:100%;margin:-3px auto 10px;
+  background:rgba(255,255,255,.24);border:1.5px solid rgba(255,255,255,.5);
+  border-radius:999px;padding:4px 15px;font-size:13.5px;color:#fff;
+  white-space:nowrap;font-weight:800}
+.matchcount b{font-size:16px;color:#ffe3a6}
 .matchinfo{margin-top:14px;background:#f4fbff;border:2.5px solid #d9f0fb;border-radius:18px;
   padding:12px 10px 11px;text-align:center}
 .matchbabies{display:flex;justify-content:center;gap:2px;margin-bottom:7px}
@@ -769,6 +774,7 @@ body.chatopen *,body.chatopen *::before,body.chatopen *::after{animation-play-st
 
     <div id="matchPanel" class="matchpanel hidden">
       <p class="hintline">不用约朋友，和在线的 ONEDOOR 随机配对</p>
+      <p class="roomcount matchcount" id="matchCountLine"><span class="ondot"></span>当前正在匹配 … 人</p>
       <div class="oncard">
         <label class="onlabel" for="matchNickInput">你的昵称</label>
         <input class="oninput" id="matchNickInput" maxlength="8" placeholder="比如：妈咪" autocomplete="off">
@@ -793,7 +799,7 @@ body.chatopen *,body.chatopen *::before,body.chatopen *::after{animation-play-st
         10分钟没人操作，房间自动结束。
       </div>
     </div>
-    <p class="verline">BBNEXDO飞行棋 · v35（四人匹配·准备开局版）</p>
+    <p class="verline">BBNEXDO飞行棋 · v36（当前匹配人数版）</p>
   </section>
 
   <!-- ===== LOBBY SCREEN ===== -->
@@ -883,7 +889,7 @@ body.chatopen *,body.chatopen *::before,body.chatopen *::after{animation-play-st
 <button id="updateBanner" class="hidden" type="button">有新版啦，点这里刷新到最新版</button>
 <div class="chatbackdrop" id="chatBackdrop"></div>
 <section class="chatpanel" id="chatPanel" aria-label="房间聊天" aria-hidden="true">
-  <div class="chathead"><b>房间聊天</b><span id="chatRoomCode"></span><span class="vertag">v35</span>
+  <div class="chathead"><b>房间聊天</b><span id="chatRoomCode"></span><span class="vertag">v36</span>
     <button class="chatclose" id="chatCloseBtn" type="button">收起</button></div>
   <div class="quickrow" id="quickRow">
     <button class="quickchip" data-quick="快点快点">快点快点</button>
@@ -2275,7 +2281,7 @@ function roomUrl(code,ns){
     ?online.roomNs:shardNs(code));
   return 'https://mantledb.sh/v2/'+useNs+'/room-'+code;
 }
-var APP_VERSION='v35';
+var APP_VERSION='v36';
 function inviteLink(code){
   var host=window.location.hostname||'';
   if(host==='oo2311.github.io')
@@ -2634,7 +2640,8 @@ function setMode(mode){
     var mn=document.getElementById('matchNickInput');
     if(mn&&!mn.value) mn.value=storeGet('bbnexdoNickname')||'';
     refreshRoomCount(); refreshOnlineCount();
-  }
+    if(typeof startMatchCountWatch==='function') startMatchCountWatch();
+  }else if(typeof stopMatchCountWatch==='function') stopMatchCountWatch();
 }
 document.getElementById('modeSingleBtn').addEventListener('click',function(){ SFX.pop(); setMode('single'); });
 document.getElementById('modeOnlineBtn').addEventListener('click',function(){ SFX.pop(); setMode('online'); });
@@ -5213,6 +5220,61 @@ var match={active:false,entering:false,forming:false,
   nick:'',startedAt:0,timer:null,beatTimer:null,elapsedTimer:null,
   failStreak:0,queueHere:0,handledId:'',statusOverride:''};
 function matchQueueUrl(){ return 'https://mantledb.sh/v2/'+MATCH_NS+'/queue'; }
+/* 当前正在匹配 X 人: fresh waiters in the queue right now, shown
+   under the match title whether or not I have joined yet. While I
+   am matching, my own 2.5s queue poll feeds the number; before
+   that (and after cancelling) a light watcher polls the same queue
+   doc every ~3s, only while this page is on screen. A failed read
+   keeps the last known number (… if never read) instead of
+   claiming nobody is waiting. */
+var matchQueueCount=null, matchCountTimer=null, matchCountFail=0;
+function renderMatchCount(){
+  var el=document.getElementById('matchCountLine');
+  if(!el) return;
+  var txt=matchQueueCount===null
+    ? '<span class="ondot"></span>当前正在匹配 … 人'
+    : '<span class="ondot"></span>当前正在匹配 <b>'+matchQueueCount+'</b> 人';
+  if(el.innerHTML!==txt) el.innerHTML=txt;
+}
+function setMatchQueueCount(n){
+  if(typeof n!=='number'||n<0) return;
+  matchQueueCount=n; renderMatchCount();
+}
+function countFreshWaiters(doc,now){
+  var seenPid={}, count=0;
+  freshWaiters(doc,now).forEach(function(w){
+    if(seenPid[w.pid]) return; /* one person, however many tabs */
+    seenPid[w.pid]=1; count++;
+  });
+  return count;
+}
+async function refreshMatchQueueCount(){
+  try{
+    var doc=await getMatchQueue();
+    matchCountFail=0;
+    setMatchQueueCount(countFreshWaiters(doc,Date.now()));
+  }catch(e){ matchCountFail++; renderMatchCount(); }
+}
+function stopMatchCountWatch(){
+  if(matchCountTimer) clearTimeout(matchCountTimer);
+  matchCountTimer=null;
+}
+function startMatchCountWatch(){
+  renderMatchCount();
+  stopMatchCountWatch();
+  var tick=async function(){
+    matchCountTimer=null;
+    if(homeMode!=='match') return;
+    var homeVisible=document.getElementById('selectScreen').style.display!=='none';
+    if(!document.hidden&&homeVisible&&!match.active)
+      await refreshMatchQueueCount();
+    if(homeMode!=='match') return;
+    var base=matchCountFail>0
+      ? Math.min(15000,3000*Math.pow(2,matchCountFail)) : 3000;
+    matchCountTimer=setTimeout(tick,jitter(base));
+  };
+  matchCountTimer=setTimeout(tick,0);
+}
 function setMatchMsg(msg,isErr){
   var el=document.getElementById('matchMsg');
   el.textContent=msg||''; el.classList.toggle('err',!!isErr);
@@ -5372,12 +5434,14 @@ async function pollMatchOnce(){
       if(m.members.indexOf(me)>=0&&m.at>=match.startedAt-120000
          &&m.id!==match.handledId) found=m;
     });
+    setMatchQueueCount(countFreshWaiters(doc,now));
     if(found){ await enterMatchedRoom(found); return; }
     var fresh=freshWaiters(doc,now);
     var mine=fresh.some(function(w){ return w.pid===me; });
     if(!mine){
       /* pruned while hidden / a write was lost: quietly rejoin */
       await joinMatchQueue();
+      setMatchQueueCount(countFreshWaiters(doc,now)+1);
       match.queueHere=1; updateMatchStatus();
       return;
     }
@@ -5557,6 +5621,7 @@ async function startMatchmaking(){
   match.nick=nick;
   match.active=true; match.entering=false; match.forming=false;
   match.startedAt=Date.now(); match.queueHere=1; match.failStreak=0;
+  if(matchQueueCount!==null) setMatchQueueCount(matchQueueCount+1);
   match.statusOverride='';
   setMatchMsg('');
   renderMatchUI(); updateMatchStatus();
@@ -5575,6 +5640,8 @@ function cancelMatchmaking(silent){
   }
   match.active=false; match.statusOverride='';
   stopMatchLoops(); renderMatchUI();
+  if(matchQueueCount!==null&&matchQueueCount>0)
+    setMatchQueueCount(matchQueueCount-1);
   if(!silent) setMatchMsg('已经取消匹配啦');
   var me=myPlayerId();
   transactMatch(function(draft){
@@ -5584,6 +5651,8 @@ function cancelMatchmaking(silent){
       if(w.formingBy===me){ delete w.formingBy; delete w.formingAt; }
     });
     return draft.waiters.length!==before;
+  }).then(function(){
+    if(homeMode==='match') refreshMatchQueueCount();
   }).catch(function(){});
 }
 function matchDropOnHide(){
@@ -5596,6 +5665,7 @@ function matchDropOnHide(){
   }catch(e){}
 }
 function matchResumeOnShow(){
+  if(homeMode==='match'&&!match.active) refreshMatchQueueCount();
   if(!match.active) return;
   scheduleMatchBeat(0);
   scheduleMatchPoll(0);
