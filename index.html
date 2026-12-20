@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh-CN" data-version="v41">
+<html lang="zh-CN" data-version="v42">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
@@ -1146,7 +1146,7 @@ musicBtn.addEventListener('click',function(){ setMusic(!musicOn); if(musicOn) SF
 
 /* ================= online state (module at the bottom) ================= */
 var online={active:false,roomCode:'',playerId:'',state:null,lastVersion:0,lastEventSeq:0,
-  processing:false,queue:[],queuedSeqs:{},handledEvents:{},localAnimSeq:0,pollTimer:null,hbTimer:null,
+  processing:false,queue:[],queuedSeqs:{},handledEvents:{},bannerSeqs:{},localAnimSeq:0,pollTimer:null,hbTimer:null,
   previewTimer:null,preview:null,previewCode:'',previewAt:0,pickId:null,boardGameId:null,drivingKey:'',leaving:false,winShownFor:'',
   roomNs:'',pollInFlight:false,failStreak:0,hbFailStreak:0,lastWriteAt:0,lastBeatAt:0,statusText:'',presenceOn:false,presenceTimer:null,
   writeChain:null,writeInFlight:0,pendingWrites:0,writeStartedAt:0};
@@ -2359,7 +2359,7 @@ function roomUrl(code,ns){
     ?online.roomNs:shardNs(code));
   return 'https://mantledb.sh/v2/'+useNs+'/room-'+code;
 }
-var APP_VERSION='v41';
+var APP_VERSION='v42';
 function inviteLink(code){
   var host=window.location.hostname||'';
   if(host==='oo2311.github.io')
@@ -3235,7 +3235,7 @@ function enterRoom(code,state){
   online.active=true; online.leaving=false; online.roomCode=code;
   if(!online.roomNs) online.roomNs=shardNs(code);
   online.lastVersion=0; online.lastEventSeq=0; online.queue=[]; online.queuedSeqs={};
-  online.handledEvents={}; online.boardGameId=null; online.winShownFor='';
+  online.handledEvents={}; online.bannerSeqs={}; online.boardGameId=null; online.winShownFor='';
   online.failStreak=0; online.hbFailStreak=0; online.presenceOn=false;
   online.lastPhase=''; matchReadyPending=false; lobbyRenderSig='';
   online.writeChain=null; online.writeInFlight=0; online.pendingWrites=0;
@@ -4083,7 +4083,17 @@ function handleOnlineState(st){
   var unseen=(st.game.events||[]).filter(function(ev){
     return ev.seq>online.lastEventSeq&&!online.queuedSeqs[ev.seq];
   });
-  unseen.forEach(function(ev){ online.queuedSeqs[ev.seq]=1; online.queue.push(ev); });
+  unseen.forEach(function(ev){ online.queuedSeqs[ev.seq]=1; online.queue.push(ev);
+    /* leave/takeover/comeback banner shows right away, not behind
+       dice/move animations in the queue (a busy or backgrounded tab
+       could delay it past noticing, or an own-action seq jump could
+       skip it entirely); deduped by seq in showLeaveBanner */
+    var notice=ev.notice
+      ||(ev.type==='log'&&/离开啦/.test(ev.log||'')?'leave'
+        :ev.type==='log'&&/掉线啦/.test(ev.log||'')?'takeover'
+        :ev.type==='log'&&/回来啦/.test(ev.log||'')?'back':'');
+    if(notice) showLeaveBanner(notice,ev.seat,ev.seq);
+  });
   if(online.processing) return;
   if(unseen.length){ processOnlineQueue(); return; }
   applySnapshot(st); applyOnlineUI(st);
@@ -4094,8 +4104,9 @@ function handleOnlineState(st){
    it happen instead of only a one-line log under the board.
    Notices queue up and show one at a time, ~3.6s each. */
 var leaveBannerQueue=[], leaveBannerTimer=null;
-function showLeaveBanner(kind,seatIdx){
+function showLeaveBanner(kind,seatIdx,seq){
   var pl=players[seatIdx]; if(!pl) return;
+  if(seq){ if(online.bannerSeqs[seq]) return; online.bannerSeqs[seq]=1; }
   var c=charById(pl.charId), nick=pl.nickname||'有位朋友';
   var title,sub;
   if(kind==='back'){ title=nick+' 回来啦'; sub='继续自己玩啦，其他人继续'; }
@@ -4167,7 +4178,7 @@ async function processOnlineQueue(){
           ||(ev.type==='log'&&/离开啦/.test(ev.log)?'leave'
             :ev.type==='log'&&/掉线啦/.test(ev.log)?'takeover'
             :ev.type==='log'&&/回来啦/.test(ev.log)?'back':'');
-        if(notice) showLeaveBanner(notice,ev.seat);
+        if(notice) showLeaveBanner(notice,ev.seat,ev.seq);
       }
       /* settle on the event's authoritative snapshot */
       if(online.state&&online.boardGameId===online.state.game.id){
